@@ -1,2 +1,4 @@
-# feuk
-Eukariotic annotation of protets
+# nf-feuk
+Annotation of eukaryotic proteins
+
+
