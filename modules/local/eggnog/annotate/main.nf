@@ -1,19 +1,16 @@
 // Single annotation over all seed orthologs, from eggnog.db.
 process EGGNOG_ANNOTATE {
     tag "${prefix}"
-    container "${image}"
     cpus   { params.annot_cpus }
     memory { params.annot_memory }
 
     input:
-    path seeds, stageAs: 'input.seed_orthologs'
-    val prefix
-    val db
-    val image
+    tuple val(prefix), path(seeds, stageAs: 'input.seed_orthologs')
+    path db
 
     output:
-    path "${prefix}.emapper.annotations", emit: annotations
-    path "${prefix}.emapper.log",         emit: emapper_log
+    tuple val(prefix), path("${prefix}.emapper.annotations"), emit: annotations
+    tuple val(prefix), path("${prefix}.emapper.log"),         emit: emapper_log
 
     script:
     """

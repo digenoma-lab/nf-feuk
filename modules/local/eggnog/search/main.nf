@@ -1,18 +1,16 @@
 // DIAMOND search on one FASTA chunk (no annotation). Runs in parallel per chunk.
 process EGGNOG_SEARCH {
     tag "${chunk.baseName}"
-    container "${image}"
     cpus   { params.search_cpus }
     memory { params.search_memory }
 
     input:
-    path chunk
-    val db
-    val image
+    tuple val(prefix), path(chunk)
+    path db
 
     output:
-    path "${chunk.baseName}.emapper.seed_orthologs", emit: seeds
-    path "${chunk.baseName}.emapper.hits",           emit: hits
+    tuple val(prefix), path("${chunk.baseName}.emapper.seed_orthologs"), emit: seeds
+    tuple val(prefix), path("${chunk.baseName}.emapper.hits"),           emit: hits
 
     script:
     """

@@ -6,13 +6,11 @@ process EGGNOG_MERGE {
     memory '2 GB'
 
     input:
-    path seeds, stageAs: 'seeds/*'
-    path hits,  stageAs: 'hits/*'
-    val prefix
+    tuple val(prefix), path(seeds, stageAs: 'seeds/*'), path(hits, stageAs: 'hits/*')
 
     output:
-    path "${prefix}.emapper.seed_orthologs", emit: seed_orthologs
-    path "${prefix}.emapper.hits",           emit: hits
+    tuple val(prefix), path("${prefix}.emapper.seed_orthologs"), emit: seed_orthologs
+    tuple val(prefix), path("${prefix}.emapper.hits"),           emit: hits
 
     script:
     """

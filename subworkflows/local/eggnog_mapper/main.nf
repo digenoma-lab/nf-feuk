@@ -7,18 +7,22 @@ include { EGGNOG_ANNOTATE } from '../../../modules/local/eggnog/annotate'
 // then a single annotation job over all seed orthologs.
 workflow EGGNOG_MAPPER {
     take:
-    proteins  // path: protein FASTA
-    db        // val: eggNOG data dir
-    image     // val: Singularity image
+    proteins  // channel: protein FASTA file(s)
+    db        // channel (value): eggNOG data dir
 
     main:
-    def prefix = proteins.name.replaceFirst(/\.gz$/, '').replaceFirst(/\.[^.]+$/, '')
-    def chunks = Channel.fromPath(proteins)
-        .splitFasta(by: params.chunk_size, file: "${prefix}.part")
+    def chunks = proteins
+        .map { f -> [ f.name.replaceFirst(/\.gz$/, '').replaceFirst(/\.[^.]+$/, ''), f ] }
+        .flatMap { prefix, f ->
+            f.splitFasta(by: params.chunk_size, file: "${prefix}.part").collect { chunk -> [ prefix, chunk ] }
+        }
 
-    EGGNOG_SEARCH(chunks, db, image)
-    EGGNOG_MERGE(EGGNOG_SEARCH.out.seeds.collect(), EGGNOG_SEARCH.out.hits.collect(), prefix)
-    EGGNOG_ANNOTATE(EGGNOG_MERGE.out.seed_orthologs, prefix, db, image)
+    EGGNOG_SEARCH(chunks, db)
+    EGGNOG_MERGE(
+        EGGNOG_SEARCH.out.seeds.groupTuple()
+            .join(EGGNOG_SEARCH.out.hits.groupTuple())
+    )
+    EGGNOG_ANNOTATE(EGGNOG_MERGE.out.seed_orthologs, db)
 
     emit:
     annotations    = EGGNOG_ANNOTATE.out.annotations

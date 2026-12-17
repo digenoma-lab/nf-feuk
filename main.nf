@@ -3,17 +3,13 @@ nextflow.enable.dsl = 2
 include { EGGNOG_MAPPER } from './subworkflows/local/eggnog_mapper'
 
 workflow {
-    def db    = file(params.db,  checkIfExists: true, glob: false)
-    def image = file(params.sif, checkIfExists: true, glob: false)
-    if (!image.isFile()) error "Expected a Singularity image at ${image}"
+    def db_dir = file(params.db, checkIfExists: true, glob: false)
     ['eggnog.db', 'eggnog.taxa.db', 'eggnog_proteins.dmnd'].each { name ->
-        if (!db.resolve(name).isFile()) error "Missing eggNOG database file ${db}/${name}"
+        if (!db_dir.resolve(name).isFile()) error "Missing eggNOG database file ${db_dir}/${name}"
     }
 
-    def proteins = file(params.input, checkIfExists: true, glob: false)
-    if (!proteins.isFile() || !proteins.size()) error "Expected a non-empty protein FASTA file at ${proteins}"
-    if (!(proteins.name ==~ /[A-Za-z0-9_][A-Za-z0-9_.-]*/))
-        error "Use a simple FASTA filename with letters, numbers, underscores, dots or hyphens"
+    db_ch       = Channel.value(db_dir)
+    proteins_ch = Channel.fromPath(params.input, checkIfExists: true)
 
-    EGGNOG_MAPPER(proteins, db.toString(), image)
+    EGGNOG_MAPPER(proteins_ch, db_ch)
 }
